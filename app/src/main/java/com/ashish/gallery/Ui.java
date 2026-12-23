@@ -1,0 +1,62 @@
+package com.ashish.gallery;
+
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
+
+final class Ui {
+    static int dp(Context c, int v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
+
+    static void toast(Context c, String s) { Toast.makeText(c, s, Toast.LENGTH_SHORT).show(); }
+
+    static TextView text(Context c, String s, int sp, int color) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        return t;
+    }
+
+    static TextView button(Context c, String s, int color, View.OnClickListener l) {
+        TextView t = text(c, s, 14, color);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
+        t.setMinWidth(dp(c, 52));
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    static LinearLayout column(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setFitsSystemWindows(true);
+        return l;
+    }
+
+    static LinearLayout row(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+
+    static HorizontalScrollView scroll(Context c, View child) {
+        HorizontalScrollView h = new HorizontalScrollView(c);
+        h.setFillViewport(true);
+        h.setHorizontalScrollBarEnabled(false);
+        h.addView(child);
+        return h;
+    }
+
+    static GradientDrawable round(Context c, int color, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(c, radius));
+        return g;
+    }
+
+    static LinearLayout.LayoutParams weight() { return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1); }
+    static LinearLayout.LayoutParams fill() { return new LinearLayout.LayoutParams(-1, 0, 1); }
+}
