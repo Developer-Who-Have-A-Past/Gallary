@@ -11,6 +11,7 @@ import android.media.ExifInterface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.provider.MediaStore;
 import android.text.format.DateFormat;
 import android.text.format.Formatter;
@@ -26,8 +27,10 @@ public class ViewerActivity extends Activity implements ZoomImageView.Listener {
     private boolean slideshow;
     private ZoomImageView image;
     private VideoView video;
-    private LinearLayout top, bottom;
-    private TextView fav;
+    private LinearLayout root, top, bottom, film;
+    private HorizontalScrollView filmScroll;
+    private ImageView fav;
+    private static final int DARK = 0xFF2B2118, LIGHT = 0xFFFDFCFB;
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final Runnable advance = () -> { if (!items.isEmpty()) { i = (i + 1) % items.size(); show(); } };
 
@@ -38,46 +41,108 @@ public class ViewerActivity extends Activity implements ZoomImageView.Listener {
         slideshow = getIntent().getBooleanExtra("slideshow", false);
         if (items.isEmpty()) { finish(); return; }
 
-        LinearLayout root = Ui.column(this);
+        root = Ui.column(this);
+        root.setBackgroundColor(LIGHT);
         top = Ui.row(this);
-        top.addView(Ui.button(this, "‹", -1, v -> finish()));
+        top.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
+        top.addView(pill(Ui.iconButton(this, R.drawable.ic_back, DARK, "Back", v -> finish())));
         top.addView(new View(this), Ui.spacer());
-        top.addView(Ui.button(this, "Slideshow", -1, v -> { slideshow = true; show(); }));
+        LinearLayout tools = Ui.row(this);
+        tools.addView(Ui.iconButton(this, R.drawable.ic_play, DARK, "Slideshow", v -> { slideshow = true; show(); }));
+        tools.addView(Ui.iconButton(this, R.drawable.ic_more, DARK, "More options", this::overflow));
+        top.addView(pill(tools));
         root.addView(top);
         FrameLayout stage = new FrameLayout(this);
         image = new ZoomImageView(this, this);
         video = new VideoView(this);
         stage.addView(image, -1, -1);
-        stage.addView(video, new FrameLayout.LayoutParams(-1, -1, android.view.Gravity.CENTER));
+        stage.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         root.addView(stage, Ui.fill());
-        bottom = Ui.row(this);
-        fav = Ui.button(this, "♡", -1, v -> favourite());
-        bottom.addView(fav, Ui.weight());
-        bottom.addView(Ui.button(this, "Edit", -1, v -> {
+
+        bottom = Ui.column(this);
+        bottom.setFitsSystemWindows(false);
+        bottom.setGravity(Gravity.CENTER_HORIZONTAL);
+        film = Ui.row(this);
+        film.setGravity(Gravity.CENTER);
+        filmScroll = Ui.scroll(this, film);
+        bottom.addView(filmScroll);
+        LinearLayout bar = Ui.row(this);
+        fav = Ui.iconButton(this, R.drawable.ic_heart, DARK, "Favourite", v -> favourite());
+        bar.addView(fav, Ui.weight());
+        bar.addView(Ui.iconButton(this, R.drawable.ic_pencil, DARK, "Edit", v -> {
             Media m = items.get(i);
             startActivity(new Intent(this, m.video ? TrimActivity.class : EditorActivity.class)
                     .setData(m.uri()).putExtra("path", m.path).putExtra("name", m.name));
         }), Ui.weight());
-        bottom.addView(Ui.button(this, "Info", -1, v -> info()), Ui.weight());
-        bottom.addView(Ui.button(this, "Share", -1, v -> {
+        bar.addView(Ui.iconButton(this, R.drawable.ic_info, DARK, "Details", v -> info()), Ui.weight());
+        bar.addView(Ui.iconButton(this, R.drawable.ic_share, DARK, "Share", v -> {
             Media m = items.get(i);
-            Intent s = new Intent(Intent.ACTION_SEND).setType(m.mime).putExtra(Intent.EXTRA_STREAM, m.uri())
+            Intent send = new Intent(Intent.ACTION_SEND).setType(m.mime).putExtra(Intent.EXTRA_STREAM, m.uri())
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(s, "Share"));
+            startActivity(Intent.createChooser(send, "Share"));
         }), Ui.weight());
-        bottom.addView(Ui.button(this, "Delete", -1, v -> request(
+        bar.addView(Ui.iconButton(this, R.drawable.ic_trash, DARK, "Delete", v -> request(
                 MediaStore.createTrashRequest(getContentResolver(), List.of(items.get(i).uri()), true), 1)), Ui.weight());
+        pill(bar);
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-1, -2);
+        at.setMargins(Ui.dp(this, 24), Ui.dp(this, 6), Ui.dp(this, 24), Ui.dp(this, 10));
+        bottom.addView(bar, at);
         root.addView(bottom);
         setContentView(root);
         show();
     }
 
+    private <T extends View> T pill(T v) {
+        v.setBackground(Ui.round(this, 0xFFFFFFFF, 30));
+        v.setElevation(Ui.dp(this, 3));
+        return v;
+    }
+
+    private void overflow(View anchor) {
+        Media m = items.get(i);
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("Set as wallpaper / use as");
+        menu.getMenu().add("Open with");
+        menu.setOnMenuItemClickListener(x -> {
+            String action = x.getTitle().toString().equals("Open with") ? Intent.ACTION_VIEW : Intent.ACTION_ATTACH_DATA;
+            Intent out = new Intent(action).setDataAndType(m.uri(), m.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(out, x.getTitle()));
+            return true;
+        });
+        menu.show();
+    }
+
+    private void strip() {
+        film.removeAllViews();
+        View selected = null;
+        for (int k = Math.max(0, i - 12); k < Math.min(items.size(), i + 13); k++) {
+            int index = k;
+            ImageView t = new ImageView(this);
+            t.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            Thumbs.into(t, items.get(k));
+            t.setOnClickListener(v -> { i = index; show(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, k == i ? 40 : 30), Ui.dp(this, k == i ? 52 : 44));
+            lp.setMargins(2, 0, 2, 0);
+            film.addView(t, lp);
+            if (k == i) selected = t;
+        }
+        View mid = selected;
+        filmScroll.post(() -> { if (mid != null) filmScroll.scrollTo(mid.getLeft() - (filmScroll.getWidth() - mid.getWidth()) / 2, 0); });
+    }
+
+    /** White with controls, or black full screen. */
+    private void chrome(boolean on) {
+        top.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        bottom.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        root.setBackgroundColor(on ? LIGHT : 0xFF000000);
+    }
+
     private void show() {
         timer.removeCallbacks(advance);
         Media m = items.get(i);
-        fav.setText(m.favourite ? "♥" : "♡");
-        top.setVisibility(slideshow ? View.INVISIBLE : View.VISIBLE);
-        bottom.setVisibility(slideshow ? View.INVISIBLE : View.VISIBLE);
+        fav.setImageResource(m.favourite ? R.drawable.ic_heart_fill : R.drawable.ic_heart);
+        chrome(!slideshow);
+        strip();
         if (slideshow) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         video.stopPlayback();
@@ -91,7 +156,7 @@ public class ViewerActivity extends Activity implements ZoomImageView.Listener {
             video.setOnCompletionListener(p -> { if (slideshow) advance.run(); });
             video.setOnClickListener(v -> stopSlideshow());
             video.setVideoURI(m.uri());
-            video.start();
+            if (slideshow || Lock.prefs(this).getBoolean("autoplay", true)) video.start(); else video.seekTo(1);
             return;
         }
         new Thread(() -> {
@@ -116,8 +181,7 @@ public class ViewerActivity extends Activity implements ZoomImageView.Listener {
         if (!slideshow) return;
         slideshow = false;
         timer.removeCallbacks(advance);
-        top.setVisibility(View.VISIBLE);
-        bottom.setVisibility(View.VISIBLE);
+        chrome(true);
     }
 
     @Override public void swipe(int dir) {
@@ -127,9 +191,7 @@ public class ViewerActivity extends Activity implements ZoomImageView.Listener {
 
     @Override public void tap() {
         if (slideshow) { stopSlideshow(); return; }
-        int v = top.getVisibility() == View.VISIBLE ? View.INVISIBLE : View.VISIBLE;
-        top.setVisibility(v);
-        bottom.setVisibility(v);
+        chrome(top.getVisibility() != View.VISIBLE);
     }
 
     @Override protected void onPause() { super.onPause(); stopSlideshow(); video.pause(); }
@@ -146,7 +208,7 @@ public class ViewerActivity extends Activity implements ZoomImageView.Listener {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         if (result != RESULT_OK) return;
-        if (code == 2) { items.get(i).favourite = !items.get(i).favourite; fav.setText(items.get(i).favourite ? "♥" : "♡"); return; }
+        if (code == 2) { items.get(i).favourite = !items.get(i).favourite; fav.setImageResource(items.get(i).favourite ? R.drawable.ic_heart_fill : R.drawable.ic_heart); return; }
         items.remove(i);
         if (items.isEmpty()) { finish(); return; }
         i = Math.min(i, items.size() - 1);

@@ -69,5 +69,17 @@ final class Ui {
         t.setCompoundDrawablePadding(dp(t.getContext(), side == 0 ? 16 : 2));
     }
 
+    static android.widget.ImageView iconButton(Context c, int res, int color, String label, View.OnClickListener l) {
+        android.widget.ImageView v = new android.widget.ImageView(c);
+        v.setImageResource(res);
+        v.setColorFilter(color);
+        v.setContentDescription(label);
+        v.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        v.setMinimumWidth(dp(c, 48));
+        v.setMinimumHeight(dp(c, 48));
+        v.setOnClickListener(l);
+        return v;
+    }
+
     static LinearLayout.LayoutParams fill() { return new LinearLayout.LayoutParams(-1, 0, 1); }
 }

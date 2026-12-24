@@ -14,7 +14,7 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
-    <activity android:name=".ViewerActivity" android:theme="@style/Dark" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
+    <activity android:name=".ViewerActivity" android:theme="@style/App" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
     <activity android:name=".EditorActivity" android:theme="@style/Dark" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
     <activity android:name=".TrimActivity" android:theme="@style/Dark" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
     <activity android:name=".PrivateActivity" android:theme="@style/Dark" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>

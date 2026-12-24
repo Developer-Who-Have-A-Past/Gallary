@@ -9,7 +9,7 @@ import android.provider.MediaStore;
 import java.util.*;
 
 final class Media {
-    long id, taken, size, duration;
+    long id, taken, size, duration, expires;
     String name, mime, path, album;
     int width, height;
     boolean video, favourite;
@@ -21,7 +21,7 @@ final class Media {
 
     static List<Media> load(Context c, boolean trashed) {
         String[] cols = {"_id", "media_type", "_display_name", "mime_type", "relative_path", "bucket_display_name",
-                "datetaken", "date_modified", "_size", "duration", "width", "height", "is_favorite"};
+                "datetaken", "date_modified", "_size", "duration", "width", "height", "is_favorite", "date_expires"};
         Bundle q = new Bundle();
         q.putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "media_type IN (1,3)");
         q.putString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "COALESCE(datetaken, date_modified*1000) DESC");
@@ -42,6 +42,7 @@ final class Media {
                 m.width = k.getInt(10);
                 m.height = k.getInt(11);
                 m.favourite = k.getInt(12) == 1;
+                m.expires = k.getLong(13) * 1000;
                 out.add(m);
             }
         } catch (SecurityException ignored) { }
