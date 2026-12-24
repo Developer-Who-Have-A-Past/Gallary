@@ -58,5 +58,16 @@ final class Ui {
     }
 
     static LinearLayout.LayoutParams weight() { return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1); }
+    static LinearLayout.LayoutParams spacer() { return new LinearLayout.LayoutParams(0, 1, 1); }
+
+    static void icon(TextView t, int res, int color, int side) {
+        android.graphics.drawable.Drawable d = t.getContext().getDrawable(res).mutate();
+        d.setTint(color);
+        int s = dp(t.getContext(), 24);
+        d.setBounds(0, 0, s, s);
+        t.setCompoundDrawables(side == 0 ? d : null, side == 1 ? d : null, null, null);
+        t.setCompoundDrawablePadding(dp(t.getContext(), side == 0 ? 16 : 2));
+    }
+
     static LinearLayout.LayoutParams fill() { return new LinearLayout.LayoutParams(-1, 0, 1); }
 }

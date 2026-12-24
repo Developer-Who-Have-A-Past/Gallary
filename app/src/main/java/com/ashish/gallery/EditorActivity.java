@@ -31,7 +31,7 @@ public class EditorActivity extends Activity {
         LinearLayout top = Ui.row(this);
         top.addView(Ui.button(this, "↶", -1, v -> step(undo, redo)));
         top.addView(Ui.button(this, "↷", -1, v -> step(redo, undo)));
-        top.addView(new android.view.View(this), Ui.weight());
+        top.addView(new android.view.View(this), Ui.spacer());
         top.addView(Ui.button(this, "Revert", -1, v -> { push(); state = new EditState(); refresh(); }));
         top.addView(Ui.button(this, "Save copy", GOLD, v -> save()));
         root.addView(top);

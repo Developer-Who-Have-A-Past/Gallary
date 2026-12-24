@@ -1,7 +1,7 @@
 # Gallery
 <img src="icon-512.png" width="128">
 
-Offline photo and video gallery for Android 11+. Plain Java, no third-party libraries. Internet is used only to check GitHub for updates.
+Offline photo and video gallery for Android 11+. Plain Java, no third-party libraries, no internet permission.
 
 ## Features
 - Pictures by date, Albums, Collections (screenshots, selfies, panoramas, GIFs, "On this day")
@@ -16,8 +16,8 @@ Offline photo and video gallery for Android 11+. Plain Java, no third-party libr
 ## Important
 - Restore all private items before uninstalling or clearing data, or they are lost.
 - Hidden folders are hidden only inside this app; other apps still see them.
-- The signing key is kept in the `KEYSTORE_BASE64` repository secret, not in the code. Keep a backup;
-  without the same key, updating needs an uninstall.
+- `debug.keystore` is a fixed test key so updates install over old builds. Keep the repository private,
+  and create a proper release key before publishing to other people.
 
 ## Build
 Push to the `main` branch. GitHub Actions builds `Gallery.apk` and attaches it to Releases.

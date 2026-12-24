@@ -41,7 +41,7 @@ public class ViewerActivity extends Activity implements ZoomImageView.Listener {
         LinearLayout root = Ui.column(this);
         top = Ui.row(this);
         top.addView(Ui.button(this, "‹", -1, v -> finish()));
-        top.addView(new View(this), Ui.weight());
+        top.addView(new View(this), Ui.spacer());
         top.addView(Ui.button(this, "Slideshow", -1, v -> { slideshow = true; show(); }));
         root.addView(top);
         FrameLayout stage = new FrameLayout(this);

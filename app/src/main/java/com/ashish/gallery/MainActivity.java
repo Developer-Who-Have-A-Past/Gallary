@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.*;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,7 +20,7 @@ import java.util.concurrent.*;
 /** Pictures / Albums / Collections / Menu, plus the lists they open. */
 public class MainActivity extends Activity {
     static List<Media> current = new ArrayList<>(); // list shown by the viewer
-    private static final int DARK = 0xFF2B2118, ACCENT = 0xFF8A5A1E;
+    private static final int DARK = 0xFF2B2118, ACCENT = 0xFF8A5A1E, NAVY = 0xFF1C3A4A;
     private static final int REQ_CHANGE = 1, REQ_PRIVATE = 2;
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -37,7 +38,6 @@ public class MainActivity extends Activity {
         Vault.wipeTemp(this);
         root = Ui.column(this);
         setContentView(root);
-        if (b == null) Updater.check(this);
         String[] perms = Build.VERSION.SDK_INT >= 33
                 ? new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.ACCESS_MEDIA_LOCATION}
                 : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.ACCESS_MEDIA_LOCATION};
@@ -75,9 +75,9 @@ public class MainActivity extends Activity {
             else if (key.equals("fav")) ok = m.favourite;
             else if (key.equals("recent")) ok = m.taken > week;
             else if (key.equals("shots")) ok = m.name.toLowerCase().contains("screenshot") || m.path.contains("Screenshot");
-            else if (key.equals("gif")) ok = m.mime.equals("image/gif");
+            else if (key.equals("gif")) ok = m.mime.equals("image/gif") || m.path.contains("Animated Gifs");
             else if (key.equals("selfie")) ok = m.name.toLowerCase().contains("selfie") || m.path.toLowerCase().contains("selfie");
-            else if (key.equals("pano")) ok = !m.video && m.height > 0 && m.width >= 2 * m.height;
+            else if (key.equals("pano")) ok = !m.video && m.height > 0 && m.width >= 2 * m.height && !m.path.contains("Screenshot");
             else if (key.equals("search")) ok = (m.name + " " + m.album + " " + DateFormat.format("d MMMM yyyy", m.taken)).toLowerCase().contains(q);
             else ok = m.path.equals(key);
             if (ok) out.add(m);
@@ -111,7 +111,10 @@ public class MainActivity extends Activity {
             TextView title = Ui.text(this, page != null ? pageTitle : tab, 24, DARK);
             title.setPadding(Ui.dp(this, 16), Ui.dp(this, 18), 0, Ui.dp(this, 14));
             top.addView(title, Ui.weight());
-            top.addView(Ui.button(this, "🔍", DARK, v -> search()));
+            TextView find = Ui.button(this, "", DARK, v -> search());
+            Ui.icon(find, R.drawable.ic_search, DARK, 0);
+            find.setCompoundDrawablePadding(0);
+            top.addView(find);
         }
         root.addView(top);
 
@@ -139,9 +142,18 @@ public class MainActivity extends Activity {
         if (!selected.isEmpty()) root.addView(Ui.scroll(this, actions()));
         else if (page == null) {
             LinearLayout nav = Ui.row(this);
-            for (String t : new String[]{"Pictures", "Albums", "Collections", "Menu"}) {
-                TextView b = Ui.button(this, t, DARK, v -> { tab = t; list = null; draw(); });
-                if (t.equals(tab)) b.setBackground(Ui.round(this, 0x22000000, 20));
+            nav.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
+            String[] names = {"Pictures", "Albums", "Collections", "Menu"};
+            int[] icons = {R.drawable.ic_pictures, R.drawable.ic_albums, R.drawable.ic_collections, R.drawable.ic_menu};
+            for (int k = 0; k < names.length; k++) {
+                String t = names[k];
+                boolean on = t.equals(tab);
+                TextView b = Ui.button(this, t, on ? NAVY : DARK, v -> { tab = t; list = null; draw(); });
+                b.setTextSize(11);
+                b.setSingleLine(true);
+                b.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+                Ui.icon(b, icons[k], on ? NAVY : DARK, 1);
+                if (on) b.setBackground(Ui.round(this, 0x261C3A4A, 18));
                 nav.addView(b, Ui.weight());
             }
             root.addView(nav);
@@ -237,8 +249,10 @@ public class MainActivity extends Activity {
         if (cover != null) Thumbs.into(img, cover);
         f.addView(img, -1, -1);
         TextView t = Ui.text(this, title + "\n" + count, 14, 0xFFFFFFFF);
-        t.setGravity(Gravity.CENTER);
-        t.setShadowLayer(8, 0, 0, 0xFF000000);
+        t.setPadding(Ui.dp(this, 12), Ui.dp(this, 28), Ui.dp(this, 12), Ui.dp(this, 10));
+        t.setShadowLayer(6, 0, 0, 0xFF000000);
+        t.setMaxLines(2);
+        t.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0, 0xCC000000}));
         f.addView(t, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         return f;
     }
@@ -250,7 +264,7 @@ public class MainActivity extends Activity {
         LinearLayout r = null;
         for (Map.Entry<String, List<Media>> e : byPath.entrySet()) {
             Media first = e.getValue().get(0);
-            if (r == null || r.getChildCount() == 2) { r = Ui.row(this); rows.add(r); }
+            if (r == null || r.getChildCount() == 2) { r = Ui.row(this); r.setGravity(Gravity.TOP); rows.add(r); }
             View c = card(first.album, e.getValue().size(), first);
             c.setOnClickListener(v -> open(e.getKey(), first.album));
             c.setOnLongClickListener(v -> {
@@ -271,15 +285,23 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void item(List<View> rows, String label, String count, Runnable run) {
-        TextView t = Ui.text(this, count.isEmpty() ? label : label + "   (" + count + ")", 17, DARK);
-        t.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
-        t.setOnClickListener(v -> run.run());
-        rows.add(t);
+    private void item(List<View> rows, int icon, String label, String count, Runnable run) {
+        LinearLayout box = Ui.row(this);
+        box.setBackground(Ui.round(this, 0xFFFFFFFF, 16));
+        box.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
+        TextView t = Ui.text(this, label, 16, DARK);
+        Ui.icon(t, icon, NAVY, 0);
+        box.addView(t, Ui.weight());
+        box.addView(Ui.text(this, count, 14, 0xFF8C857C));
+        box.setOnClickListener(v -> run.run());
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4));
+        wrap.addView(box);
+        rows.add(wrap);
     }
 
-    private void smart(List<View> rows, String label, String key) {
-        item(rows, label, "" + filter(key).size(), () -> open(key, label.substring(label.indexOf(' ') + 1)));
+    private void smart(List<View> rows, int icon, String label, String key) {
+        item(rows, icon, label, "" + filter(key).size(), () -> open(key, label));
     }
 
     private void collections(List<View> rows) {
@@ -295,27 +317,39 @@ public class MainActivity extends Activity {
             c.setOnClickListener(v -> { current = memories; startActivity(new Intent(this, ViewerActivity.class).putExtra("slideshow", true)); });
             rows.add(c);
         }
-        heading(rows, "Collections");
-        smart(rows, "📱 Screenshots", "shots");
-        smart(rows, "🤳 Selfies", "selfie");
-        smart(rows, "🌄 Panoramas", "pano");
-        smart(rows, "🎞 GIFs", "gif");
+        String[][] groups = {{"Videos", "videos"}, {"Screenshots", "shots"}, {"Favourites", "fav"},
+                {"GIFs", "gif"}, {"Selfies", "selfie"}, {"Panoramas", "pano"}};
+        int size = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 36)) / 2;
+        LinearLayout r = null;
+        for (String[] g : groups) {
+            List<Media> items = filter(g[1]);
+            if (items.isEmpty()) continue;
+            if (r == null || r.getChildCount() == 2) { r = Ui.row(this); r.setGravity(Gravity.TOP); rows.add(r); }
+            View c = card(g[0], items.size(), items.get(0));
+            c.setOnClickListener(v -> open(g[1], g[0]));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+            lp.setMargins(Ui.dp(this, 12), Ui.dp(this, 12), 0, 0);
+            r.addView(c, lp);
+        }
+        if (rows.isEmpty()) heading(rows, "Nothing here yet");
     }
 
     private void menu(List<View> rows) {
-        smart(rows, "▶ Videos", "videos");
-        smart(rows, "♡ Favourites", "fav");
-        smart(rows, "🕘 Recent", "recent");
-        item(rows, "🔒 Private album", "", () -> startActivity(new Intent(this, PrivateActivity.class)));
-        item(rows, "🗑 Recycle bin", "" + trash.size(), () -> open("trash", "Recycle bin"));
+        smart(rows, R.drawable.ic_video, "Videos", "videos");
+        smart(rows, R.drawable.ic_heart, "Favourites", "fav");
+        smart(rows, R.drawable.ic_clock, "Recent", "recent");
+        item(rows, R.drawable.ic_lock, "Private album", "", () -> startActivity(new Intent(this, PrivateActivity.class)));
+        item(rows, R.drawable.ic_trash, "Recycle bin", "" + trash.size(), () -> open("trash", "Recycle bin"));
         heading(rows, "Settings");
-        item(rows, "👁 Hidden folders", "" + hidden().size(), () -> Lock.unlock(this, this::showHidden, () -> { }));
+        item(rows, R.drawable.ic_eye, "Hidden folders", "" + hidden().size(), () -> Lock.unlock(this, this::showHidden, () -> { }));
         boolean bio = Lock.prefs(this).getBoolean("bio", true);
-        item(rows, "☝ Fingerprint unlock: " + (bio ? "On" : "Off"), "", () -> Lock.unlock(this, () -> {
+        item(rows, R.drawable.ic_finger, "Fingerprint unlock", bio ? "On" : "Off", () -> Lock.unlock(this, () -> {
             Lock.prefs(this).edit().putBoolean("bio", !bio).apply();
             draw();
         }, () -> { }));
-        item(rows, "ℹ Privacy: this app has no internet permission", "", () -> { });
+        TextView note = Ui.text(this, "This app has no internet permission.", 12, 0xFF8C857C);
+        note.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), 0, Ui.dp(this, 12));
+        rows.add(note);
     }
 
     private void showHidden() {
