@@ -741,7 +741,7 @@ public class MainActivity extends Activity {
                 Uri.parse("package:" + getPackageName()))));
         g = group(rows, null);
         ((View) g.getParent()).setPadding(Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16));
-        line(g, "About Gallery", null, () -> message("Gallery", "Version 1.2"));
+        line(g, "About Gallery", null, () -> message("Gallery", "Version 1.3"));
     }
 
     private void showHidden() {

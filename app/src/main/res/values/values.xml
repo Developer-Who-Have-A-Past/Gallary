@@ -1,5 +1,7 @@
 <resources>
   <string name="app_name">Gallery</string>
+  <!-- "owner/repo" turns on update checks (also needs the INTERNET permission). Empty = off. -->
+  <string name="update_repo" translatable="false"></string>
   <color name="icon_bg">#F5F5F5</color>
   <style name="App" parent="android:Theme.DeviceDefault.Light.NoActionBar">
     <item name="android:windowBackground">#F4F1EC</item>
