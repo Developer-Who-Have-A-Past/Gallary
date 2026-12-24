@@ -16,7 +16,8 @@ Offline photo and video gallery for Android 11+. Plain Java, no third-party libr
 ## Important
 - Restore all private items before uninstalling or clearing data, or they are lost.
 - Hidden folders are hidden only inside this app; other apps still see them.
-- Builds are signed with the key in the `KEYSTORE_BASE64` repository secret. Never commit a keystore.
+- `debug.keystore` is a fixed test key so updates install over old builds. Keep the repository private,
+  and create a proper release key before publishing to other people.
 
 ## Build
 Push to the `main` branch. GitHub Actions builds `Gallery.apk` and attaches it to Releases.
